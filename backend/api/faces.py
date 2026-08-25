@@ -38,7 +38,7 @@ async def capture_face(
     person = db.query(Person).filter_by(person_id=person_id).first()
     if not person:
         raise HTTPException(status_code=404, detail="Person not found")
-    if person.consented != "true":
+    if not person.consented:
         raise HTTPException(
             status_code=403,
             detail="This person has not consented. Cannot capture biometric data.",
@@ -89,3 +89,15 @@ def delete_face(person_id: str, face_id: str, db: Session = Depends(get_db)):
     db.delete(face)
     db.commit()
     return None
+
+
+@router.delete("/{person_id}/faces", status_code=204)
+def delete_all_faces(person_id: str, db: Session = Depends(get_db)):
+    """Reset/clear all biometric face samples for a person for re-enrollment."""
+    person = db.query(Person).filter_by(person_id=person_id).first()
+    if not person:
+        raise HTTPException(status_code=404, detail="Person not found")
+    db.query(Face).filter_by(person_id=person_id).delete()
+    db.commit()
+    return None
+

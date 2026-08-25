@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, String, DateTime, Float
+from sqlalchemy import Column, String, DateTime, Float, Boolean
 from sqlalchemy.orm import relationship as orm_relationship
 
 from database import Base
@@ -32,7 +32,7 @@ class Person(Base):
 
     # Consent gate — recognition/recording must not run on a person
     # until this is explicitly true. See Section 18 (Privacy Principles).
-    consented = Column(String, default="false", nullable=False)  # "true"/"false"
+    consented = Column(Boolean, default=False, nullable=False)
 
     relationship_strength = Column(Float, default=0.0, nullable=False)
 

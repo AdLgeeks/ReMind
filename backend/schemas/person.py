@@ -40,14 +40,13 @@ class PersonOut(BaseModel):
 
     @classmethod
     def from_orm_person(cls, person):
-        """Person.consented is stored as string "true"/"false" in the DB
-        (see models/person.py) - convert it to a real bool for the API."""
+        """Convert Person ORM model to PersonOut Pydantic schema."""
         return cls(
             person_id=person.person_id,
             name=person.name,
             relationship_label=person.relationship_label,
             where_met=person.where_met,
-            consented=(person.consented == "true"),
+            consented=person.consented if isinstance(person.consented, bool) else (str(person.consented).lower() == "true"),
             relationship_strength=person.relationship_strength,
             created_at=person.created_at,
             last_seen=person.last_seen,

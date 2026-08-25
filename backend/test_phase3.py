@@ -21,13 +21,15 @@ import numpy as np
 import cv2
 from fastapi.testclient import TestClient
 
-from database import init_db
+from database import reset_db
 from main import app
 
 client = TestClient(app)
 
-TEST_FACE_PATH = "/tmp/test_face.jpg"
-NO_FACE_PATH = "/tmp/no_face.jpg"
+import tempfile
+
+TEST_FACE_PATH = os.path.join(tempfile.gettempdir(), "test_face.jpg")
+NO_FACE_PATH = os.path.join(tempfile.gettempdir(), "no_face.jpg")
 
 
 def ensure_test_images():
@@ -44,7 +46,7 @@ def ensure_test_images():
 
 def main():
     ensure_test_images()
-    init_db()
+    reset_db()
 
     # 1. Register John WITHOUT consent first, to prove the consent gate works
     resp = client.post("/people", json={"name": "John", "relationship_label": "College Friend"})

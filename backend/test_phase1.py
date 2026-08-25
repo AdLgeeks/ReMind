@@ -33,7 +33,7 @@ def main():
             name="John",
             relationship_label="College Friend",
             where_met="MES College",
-            consented="true",
+            consented=True,
         )
         db.add(john)
         db.commit()

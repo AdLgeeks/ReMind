@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Second Brain in AR — Personal Memory OS</title>
+  
+  <!-- Modern Typography (Google Fonts Outfit) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+        </svg>
+      </div>
+      <div class="brand-title">ReMind AR</div>
+    </div>
+    <span class="mode-badge">Phase 5 MVP</span>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Main App Layout -->
+  <main class="main-content">
+    
+    <!-- View Switcher Tabs -->
+    <div class="nav-tabs">
+      <button id="tabRecognize" class="tab-btn active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+        </svg>
+        Live Viewfinder
+      </button>
+      <button id="tabDirectory" class="tab-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        People Directory
+      </button>
+    </div>
+
+    <!-- Live Viewfinder Section -->
+    <section id="viewfinderSection" class="viewfinder-section">
+      <div class="camera-card">
+        <video id="webcam" autoplay playsinline muted></video>
+        
+        <!-- Camera Permission Overlay -->
+        <div id="cameraPermissionOverlay" class="camera-permission-overlay">
+          <div style="text-align: center; padding: 20px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" style="margin-bottom: 12px; filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.4));">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 6px;">Camera Access Required</h4>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px; max-width: 280px; line-height: 1.4;">
+              Click below to grant camera permissions for live face recognition.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+              <button id="btnRequestCameraPermission" class="btn btn-primary" style="margin: 0 auto; display: inline-flex;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                Enable Camera Access
+              </button>
+              <button id="btnOverlayUploadFrame" class="btn btn-secondary" style="margin: 0 auto; display: inline-flex;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Upload Test Photo / Frame
+              </button>
+            </div>
+            <div id="cameraDiagMessage" style="margin-top: 14px; font-size: 0.8rem; color: #ff4b5c; display: none; background: rgba(255, 75, 92, 0.12); border: 1px solid rgba(255, 75, 92, 0.35); border-radius: 8px; padding: 10px; text-align: left; max-width: 320px;"></div>
+          </div>
+        </div>
+
+        <!-- AR HUD Overlay Corners -->
+        <div class="hud-viewfinder">
+          <div class="reticle-corner top-left"></div>
+          <div class="reticle-corner top-right"></div>
+          <div class="reticle-corner bottom-left"></div>
+          <div class="reticle-corner bottom-right"></div>
+          <div class="scanning-line"></div>
+        </div>
+
+        <!-- HUD Matched Person Card Overlay -->
+        <div id="hudCard" class="hud-card hidden">
+          <div class="hud-person-header">
+            <span id="hudPersonName" class="hud-person-name">John</span>
+            <span id="hudConfidence" class="confidence-chip">96% match</span>
+          </div>
+          <div class="hud-meta-row">
+            <div class="meta-item">
+              <span id="hudRelationship" style="color: var(--primary); font-weight: 600;">College Friend</span>
+            </div>
+            <div class="meta-item">
+              <span id="hudWhereMet">MES College</span>
+            </div>
+            <div class="meta-item" style="width: 100%; margin-top: 4px; font-size: 0.76rem; color: var(--text-dim);">
+              <span>Last seen: <strong id="hudLastSeen" style="color: var(--text-muted)">Just now</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="controls-bar">
+        <button id="btnToggleCamera" class="btn btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Toggle Camera
+        </button>
+        <button id="btnUploadFrame" class="btn btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload Frame
+        </button>
+        <input type="file" id="fileUploadInput" accept="image/*" style="display: none;">
+        
+        <button id="btnOpenRegisterModal" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/>
+          </svg>
+          Register Person
+        </button>
+      </div>
+    </section>
+
+    <!-- People Directory Section -->
+    <section id="directorySection" class="directory-section" style="display: none;">
+      <div class="section-header">
+        <h2 class="section-title">Enrolled Profiles</h2>
+        <button id="btnRefreshPeople" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+          Refresh
+        </button>
+      </div>
+
+      <div id="peopleList">
+        <!-- Dynamically rendered person cards -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Registration Form -->
+  <div id="registerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Person</h3>
+        <button id="btnCloseModal" class="btn btn-secondary" style="padding: 4px 10px;">✕</button>
+      </div>
+
+      <form id="registerForm" onsubmit="return false;">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="inputName" class="form-input" placeholder="e.g. John Doe" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Relationship Label</label>
+          <input type="text" id="inputRelationship" class="form-input" placeholder="e.g. College Friend / Coworker">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Where Met</label>
+          <input type="text" id="inputWhereMet" class="form-input" placeholder="e.g. MES College / Tech Summit">
+        </div>
+
+        <!-- Privacy Consent Gate -->
+        <div class="consent-checkbox-group">
+          <input type="checkbox" id="inputConsent" id="consentCheck">
+          <label for="inputConsent" class="consent-text">
+            <strong>Explicit Privacy Consent</strong><br>
+            This person has explicitly consented to face detection & persistent memory storage in accordance with Privacy Principles.
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          <button type="button" id="btnCancelRegister" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="btnSavePerson" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Face Enrollment Modal (Phase 3 Sample Capture) -->
+  <div id="enrollFaceModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="enrollTitle" class="modal-title">Enroll Face Samples</h3>
+        <button id="btnCloseEnrollModal" class="btn btn-secondary" style="padding: 4px 10px;">✕</button>
+      </div>
+
+      <div style="text-align: center; margin: 10px 0;">
+        <p style="font-size: 0.9rem; color: var(--text-muted);">
+          Point camera at the person. Capture 3–5 face samples at different angles/lighting.
+        </p>
+        <div id="enrollSampleCount" style="font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-top: 8px;">
+          Samples Captured: 0 / 5
+        </div>
+      </div>
+
+      <div style="position: relative; width: 100%; aspect-ratio: 4/3; background: #000; border-radius: var(--radius-md); overflow: hidden;">
+        <video id="enrollWebcam" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover;"></video>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" id="btnCaptureSample" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          Capture
+        </button>
+        <button type="button" id="btnUploadEnrollSample" class="btn btn-secondary">
+          Upload Photo
+        </button>
+        <input type="file" id="fileEnrollInput" accept="image/*" style="display: none;">
+        <button type="button" id="btnFinishEnrollment" class="btn btn-secondary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

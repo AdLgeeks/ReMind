@@ -29,3 +29,11 @@ def init_db():
     from models import person, face, conversation, memory, event, relationship, reminder  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+
+
+def reset_db():
+    """Drop and recreate all database tables for clean test isolation."""
+    from models import person, face, conversation, memory, event, relationship, reminder  # noqa: F401
+
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)

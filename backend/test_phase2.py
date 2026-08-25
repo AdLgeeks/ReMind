@@ -13,14 +13,14 @@ Expected: a series of "OK" lines, no tracebacks.
 """
 from fastapi.testclient import TestClient
 
-from database import init_db
+from database import reset_db
 from main import app
 
 client = TestClient(app)
 
 
 def main():
-    init_db()
+    reset_db()
 
     # 1. Register a person WITHOUT consent (default False)
     resp = client.post("/people", json={

@@ -17,7 +17,7 @@ def create_person(payload: PersonCreate, db: Session = Depends(get_db)):
         name=payload.name,
         relationship_label=payload.relationship_label,
         where_met=payload.where_met,
-        consented="true" if payload.consented else "false",
+        consented=payload.consented,
     )
     db.add(person)
     db.commit()
@@ -55,7 +55,7 @@ def update_person(person_id: str, payload: PersonUpdate, db: Session = Depends(g
     if payload.where_met is not None:
         person.where_met = payload.where_met
     if payload.consented is not None:
-        person.consented = "true" if payload.consented else "false"
+        person.consented = payload.consented
 
     db.commit()
     db.refresh(person)
