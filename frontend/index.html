@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=7.0">
+  <link rel="stylesheet" href="style.css?v=7.1">
 </head>
 <body>
 
@@ -314,85 +314,87 @@
 
   <!-- Audio Recording Modal (Phase 6 Conversation Capture) -->
   <div id="recordAudioModal" class="modal-backdrop">
-    <div class="modal-card">
+    <div class="modal-card modal-card-scroll">
       <div class="modal-header">
         <h3 id="recordTitle" class="modal-title">Record Conversation</h3>
         <button type="button" id="btnCloseRecordModal" class="btn btn-secondary" style="flex: none; min-width: auto; padding: 4px 10px;">✕</button>
       </div>
 
-      <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.4;">
-        Recording is off by default and only runs with explicit consent. Audio is stored locally and can be discarded at any time.
-      </p>
+      <div class="modal-body">
+        <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
+          Recording is off by default and only runs with explicit consent. Audio is stored locally and can be discarded at any time.
+        </p>
 
-      <div id="recordingIndicator" class="recording-indicator">
-        <span class="rec-dot"></span>
-        <span id="recordingStateText">Ready to record</span>
-        <span id="recordingTimer" class="recording-timer">00:00</span>
+        <div id="recordingIndicator" class="recording-indicator">
+          <span class="rec-dot"></span>
+          <span id="recordingStateText">Ready to record</span>
+          <span id="recordingTimer" class="recording-timer">00:00</span>
+        </div>
+
+        <div class="modal-compact-controls">
+          <button type="button" id="btnStartRecording" class="btn btn-record">
+            <span class="rec-dot-static"></span>
+            Start Recording
+          </button>
+          <button type="button" id="btnStopRecording" class="btn btn-danger" disabled>
+            Stop
+          </button>
+          <button type="button" id="btnUploadAudioFile" class="btn btn-secondary">
+            Upload Audio
+          </button>
+          <input type="file" id="fileAudioInput" accept="audio/*" style="display: none;">
+        </div>
+
+        <div id="audioPreviewBox" class="audio-preview-box hidden">
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px;">Preview before saving:</div>
+          <audio id="audioPreviewPlayer" controls style="width: 100%;"></audio>
+        </div>
+
+        <div id="audioDiagMessage" class="diag-message" style="display: none;"></div>
+
+        <div id="recordPersonGroup" class="form-group hidden">
+          <label class="form-label" for="inputRecordPerson">Person (consented only) *</label>
+          <select id="inputRecordPerson" class="form-input"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputConvoLocation">Location (optional)</label>
+          <input type="text" id="inputConvoLocation" class="form-input" placeholder="e.g. Coffee shop, Campus">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputRetentionPolicy">Retention Policy</label>
+          <select id="inputRetentionPolicy" class="form-input">
+            <option value="casual">Casual Chat (summarize &amp; discard raw audio later)</option>
+            <option value="meeting">Business / Meeting (preserve detailed record)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputWhisperLanguage">Transcription Language</label>
+          <select id="inputWhisperLanguage" class="form-input">
+            <option value="">Auto-detect</option>
+            <option value="en">English (en)</option>
+            <option value="hi">Hindi (hi)</option>
+            <option value="ml">Malayalam (ml)</option>
+            <option value="es">Spanish (es)</option>
+            <option value="fr">French (fr)</option>
+          </select>
+        </div>
+
+        <div class="stt-options-box">
+          <label class="stt-checkbox-row">
+            <input type="checkbox" id="chkAutoTranscribe">
+            <span><strong>Transcribe with Whisper</strong> right after saving (runs locally on CPU)</span>
+          </label>
+          <label class="stt-checkbox-row" id="rowDeleteAudioAfter" style="opacity: 0.55;">
+            <input type="checkbox" id="chkDeleteAudioAfter" disabled>
+            <span>Delete raw audio after transcription (keep transcript only)</span>
+          </label>
+        </div>
       </div>
 
-      <div id="recordPersonGroup" class="form-group hidden">
-        <label class="form-label" for="inputRecordPerson">Person (consented only) *</label>
-        <select id="inputRecordPerson" class="form-input"></select>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="inputConvoLocation">Location (optional)</label>
-        <input type="text" id="inputConvoLocation" class="form-input" placeholder="e.g. Coffee shop, Campus">
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="inputRetentionPolicy">Retention Policy</label>
-        <select id="inputRetentionPolicy" class="form-input">
-          <option value="casual">Casual Chat (summarize &amp; discard raw audio later)</option>
-          <option value="meeting">Business / Meeting (preserve detailed record)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="inputWhisperLanguage">Transcription Language</label>
-        <select id="inputWhisperLanguage" class="form-input">
-          <option value="">Auto-detect</option>
-          <option value="en">English (en)</option>
-          <option value="hi">Hindi (hi)</option>
-          <option value="ml">Malayalam (ml)</option>
-          <option value="es">Spanish (es)</option>
-          <option value="fr">French (fr)</option>
-        </select>
-      </div>
-
-      <div class="stt-options-box">
-        <label class="stt-checkbox-row">
-          <input type="checkbox" id="chkAutoTranscribe">
-          <span><strong>Transcribe with Whisper</strong> right after saving (first run downloads the model)</span>
-        </label>
-        <label class="stt-checkbox-row" id="rowDeleteAudioAfter" style="opacity: 0.55;">
-          <input type="checkbox" id="chkDeleteAudioAfter" disabled>
-          <span>Delete raw audio after transcription (keep transcript only)</span>
-        </label>
-      </div>
-
-      <div id="audioPreviewBox" class="audio-preview-box hidden">
-        <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px;">Preview before saving:</div>
-        <audio id="audioPreviewPlayer" controls style="width: 100%;"></audio>
-      </div>
-
-      <div id="audioDiagMessage" class="diag-message" style="display: none;"></div>
-
-      <div class="controls-bar" style="margin-top: 0;">
-        <button type="button" id="btnStartRecording" class="btn btn-record">
-          <span class="rec-dot-static"></span>
-          Start Recording
-        </button>
-        <button type="button" id="btnStopRecording" class="btn btn-danger" disabled>
-          Stop Recording
-        </button>
-        <button type="button" id="btnUploadAudioFile" class="btn btn-secondary">
-          Upload Audio
-        </button>
-        <input type="file" id="fileAudioInput" accept="audio/*" style="display: none;">
-      </div>
-
-      <div style="display: flex; gap: 10px;">
+      <div class="modal-footer">
         <button type="button" id="btnDiscardAudio" class="btn btn-secondary" disabled>Discard</button>
         <button type="button" id="btnSaveAudio" class="btn btn-primary" disabled>Save Recording</button>
       </div>
@@ -412,6 +414,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=7.0"></script>
+  <script src="app.js?v=7.1"></script>
 </body>
 </html>

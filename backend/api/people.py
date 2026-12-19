@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models.person import Person
 from schemas.person import PersonCreate, PersonUpdate, PersonOut
-from services.audio_service import delete_person_audio_files
+from services.audio_service import collect_person_audio_filenames, delete_audio_file
 
 router = APIRouter(prefix="/people", tags=["people"])
 
@@ -75,10 +75,12 @@ def delete_person(person_id: str, db: Session = Depends(get_db)):
     person = db.query(Person).filter_by(person_id=person_id).first()
     if not person:
         raise HTTPException(status_code=404, detail="Person not found")
-    # Collect audio filenames before deleting DB rows so raw files on disk are cleaned up too.
-    delete_person_audio_files(db, person_id)
+    # Collect audio filenames before commit, then delete files only after DB commit succeeds.
+    audio_filenames = collect_person_audio_filenames(db, person_id)
     db.delete(person)
     db.commit()
+    for filename in audio_filenames:
+        delete_audio_file(filename)
     return None
 
 

@@ -303,6 +303,31 @@ class Phase7WhisperTests(unittest.TestCase):
         finally:
             legacy_engine.dispose()
 
+    def test_one_shot_runs_transcription_in_threadpool(self):
+        alice = self._create_person("Alice", consented=True)
+        called_args = []
+
+        async def spy_threadpool(func, *args, **kwargs):
+            called_args.append((func, args, kwargs))
+            return _fake_result("Threaded transcript")
+
+        with patch("api.conversations.run_in_threadpool", side_effect=spy_threadpool):
+            r_temp = self.client.post(
+                f"/people/{alice['person_id']}/conversations/transcribe-audio",
+                files={"file": ("sync.wav", self.wav_bytes, "audio/wav")},
+                data={"delete_audio_after": "true"},
+            )
+            r_keep = self.client.post(
+                f"/people/{alice['person_id']}/conversations/transcribe-audio",
+                files={"file": ("sync2.wav", self.wav_bytes, "audio/wav")},
+                data={"delete_audio_after": "false"},
+            )
+        self.assertEqual(r_temp.status_code, 201, r_temp.text)
+        self.assertEqual(r_keep.status_code, 201, r_keep.text)
+        self.assertEqual(len(called_args), 2)
+        self.assertIs(called_args[0][0], speech_service.transcribe_audio_file)
+        self.assertIs(called_args[1][0], speech_service.transcribe_audio_file)
+
     def test_health_reports_phase_7(self):
         resp = self.client.get("/health")
         self.assertEqual(resp.status_code, 200)

@@ -15,6 +15,8 @@ import tempfile
 import unittest
 import wave
 
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
@@ -335,6 +337,19 @@ class Phase6AudioTests(unittest.TestCase):
 
         bad_policy = self.client.get("/conversations?retention_policy=invalid")
         self.assertEqual(bad_policy.status_code, 422)
+
+    def test_delete_person_preserves_audio_files_if_commit_fails(self):
+        alice = self._create_person("Alice", consented=True)
+        self._upload_audio(alice["person_id"])
+        self.assertEqual(len(os.listdir(self.audio_dir)), 1)
+
+        from sqlalchemy.orm import Session as SASession
+        with patch.object(SASession, "commit", side_effect=RuntimeError("db failure")):
+            with self.assertRaises(RuntimeError):
+                self.client.delete(f"/people/{alice['person_id']}")
+
+        # Because commit failed, the audio file MUST still exist on disk.
+        self.assertEqual(len(os.listdir(self.audio_dir)), 1)
 
     def test_health_reports_phase_6(self):
         resp = self.client.get("/health")

@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -190,7 +191,7 @@ async def upload_and_transcribe_audio(
                     tmp_file.write(audio_bytes)
             except Exception:
                 raise
-            result = transcribe_audio_file(temp_path, language=language)
+            result = await run_in_threadpool(transcribe_audio_file, temp_path, language=language)
         else:
             stored_filename, canonical_mime, size_bytes = save_audio_bytes(
                 audio_bytes=audio_bytes,
@@ -198,7 +199,7 @@ async def upload_and_transcribe_audio(
                 content_type=file.content_type,
             )
             full_path = resolve_audio_path(stored_filename)
-            result = transcribe_audio_file(full_path, language=language)
+            result = await run_in_threadpool(transcribe_audio_file, full_path, language=language)
     except SpeechModelUnavailableError as e:
         delete_audio_file(stored_filename)
         raise HTTPException(status_code=503, detail=str(e))

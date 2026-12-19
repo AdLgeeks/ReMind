@@ -157,11 +157,10 @@ def delete_audio_file(stored_filename: Optional[str]) -> bool:
     return False
 
 
-def delete_person_audio_files(db: Session, person_id: str) -> int:
+def collect_person_audio_filenames(db: Session, person_id: str) -> list[str]:
     """
-    Delete all recorded audio files belonging to a person's conversations.
-    Should be called before deleting the Person record so no orphaned audio
-    files remain on disk (Privacy Principle #7).
+    Collect all stored audio filenames belonging to a person's conversations
+    so they can be removed from disk AFTER the database delete commits.
     """
     rows = (
         db.query(Conversation.audio_filename)
@@ -171,8 +170,17 @@ def delete_person_audio_files(db: Session, person_id: str) -> int:
         )
         .all()
     )
+    return [filename for (filename,) in rows if filename]
+
+
+def delete_person_audio_files(db: Session, person_id: str) -> int:
+    """
+    Delete all recorded audio files belonging to a person's conversations.
+    Prefer collect_person_audio_filenames() + db.commit() + delete_audio_file()
+    so files are never removed if the DB commit fails.
+    """
     deleted = 0
-    for (filename,) in rows:
+    for filename in collect_person_audio_filenames(db, person_id):
         if delete_audio_file(filename):
             deleted += 1
     return deleted

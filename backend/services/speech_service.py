@@ -15,7 +15,16 @@ import os
 import threading
 from typing import Optional
 
+import numpy as np
+
 import config
+
+try:
+    import av
+    AV_AVAILABLE = True
+except ImportError:
+    av = None
+    AV_AVAILABLE = False
 
 try:
     from faster_whisper import WhisperModel
@@ -23,6 +32,8 @@ try:
 except ImportError:
     WhisperModel = None
     FASTER_WHISPER_AVAILABLE = False
+
+WHISPER_SAMPLE_RATE = 16000
 
 _model = None
 _model_lock = threading.Lock()
@@ -81,6 +92,37 @@ def _get_model():
     return _model
 
 
+def _decode_audio_16k_mono(audio_path: str) -> np.ndarray:
+    """
+    Decode audio to a 16 kHz mono float32 waveform using PyAV without
+    relying on faster_whisper's decode_audio (which passes metadata_errors='ignore',
+    removed in PyAV 19+).
+    """
+    resampler = av.AudioResampler(
+        format="fltp",
+        layout="mono",
+        rate=WHISPER_SAMPLE_RATE,
+    )
+    chunks: list[np.ndarray] = []
+    with av.open(audio_path, mode="r") as container:
+        audio_streams = [s for s in container.streams if s.type == "audio"]
+        if not audio_streams:
+            raise TranscriptionError("No audio stream found in file.")
+        for frame in container.decode(audio_streams[0]):
+            resampled = resampler.resample(frame)
+            if not resampled:
+                continue
+            for rframe in resampled:
+                chunks.append(rframe.to_ndarray()[0].astype(np.float32, copy=False))
+        # Flush any buffered samples in the resampler.
+        for rframe in resampler.resample(None):
+            chunks.append(rframe.to_ndarray()[0].astype(np.float32, copy=False))
+
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks).astype(np.float32, copy=False)
+
+
 def transcribe_audio_file(
     audio_path: str,
     language: Optional[str] = None,
@@ -99,8 +141,9 @@ def transcribe_audio_file(
     normalized_lang = language.strip().lower() if language and language.strip() else None
 
     try:
+        audio_input = _decode_audio_16k_mono(audio_path) if AV_AVAILABLE else audio_path
         raw_segments, info = model.transcribe(
-            audio_path,
+            audio_input,
             language=normalized_lang,
             vad_filter=True,
         )
