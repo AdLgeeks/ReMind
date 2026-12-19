@@ -29,7 +29,7 @@ class Face(Base):
     __tablename__ = "faces"
 
     face_id = Column(String, primary_key=True, default=new_id)
-    person_id = Column(String, ForeignKey("people.person_id"), nullable=False)
+    person_id = Column(String, ForeignKey("people.person_id", ondelete="CASCADE"), nullable=False)
 
     embedding_json = Column(Text, nullable=False)  # JSON list of floats
     embedding_dim = Column(String, nullable=False)  # e.g. "512"

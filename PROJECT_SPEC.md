@@ -130,7 +130,7 @@ Meeting types affect retention policy:
 - Do NOT use image hashing (SHA256).
 - Use **Face Embeddings** (InsightFace / ArcFace / MediaPipe / OpenCV).
 - Pipeline: Camera -> Face Detection -> Alignment/Crop -> Encoder -> 512-dim Embedding -> Vector Similarity Search -> Person ID.
-- Use similarity threshold (e.g. 0.45). If confidence is below threshold -> **UNKNOWN PERSON**.
+- Use similarity threshold (configured via `SIMILARITY_THRESHOLD` in `backend/config.py`, default `0.50`). If confidence is below threshold -> **UNKNOWN PERSON**.
 - Consent requirement: Recognition performed only on consented individuals.
 
 ---
@@ -246,8 +246,8 @@ frontend/
 - [x] **PHASE 2**: Person registration API
 - [x] **PHASE 3**: Face embedding generation
 - [x] **PHASE 4**: Face recognition
-- [ ] **PHASE 5**: Mobile camera UI (Flutter)
-- [ ] **PHASE 6**: Audio recording
+- [x] **PHASE 5**: Mobile camera UI (Web Preview Dashboard)
+- [x] **PHASE 6**: Audio recording (Client & Backend)
 - [ ] **PHASE 7**: Whisper transcription
 - [ ] **PHASE 8**: LLM memory extraction
 - [ ] **PHASE 9**: Persistent memory database

@@ -18,10 +18,11 @@ htmlcov/
 .env
 .env.*
 
-# Local database files
+# Local database and recorded audio files
 backend/data/*.db
 backend/data/*.sqlite
 backend/data/*.sqlite3
+backend/data/audio/
 
 # Editor/IDE files
 .vscode/

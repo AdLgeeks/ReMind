@@ -22,7 +22,7 @@ class Reminder(Base):
     __tablename__ = "reminders"
 
     reminder_id = Column(String, primary_key=True, default=new_id)
-    person_id = Column(String, ForeignKey("people.person_id"), nullable=False)
+    person_id = Column(String, ForeignKey("people.person_id", ondelete="CASCADE"), nullable=False)
 
     reminder_text = Column(Text, nullable=False)
     priority = Column(String, default="normal")  # low | normal | high

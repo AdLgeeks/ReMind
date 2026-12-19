@@ -26,12 +26,9 @@ from dataclasses import dataclass
 import numpy as np
 from sqlalchemy.orm import Session
 
+from config import SIMILARITY_THRESHOLD
 from models.face import Face
 from models.person import Person
-
-# Cosine similarity threshold for face match confidence.
-# Set to 0.50 for InsightFace buffalo_sc (ArcFace 512d embeddings) to ensure high precision while matching genuine samples.
-SIMILARITY_THRESHOLD = 0.50
 
 
 @dataclass
@@ -50,27 +47,41 @@ def _cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
 
 def recognize(db: Session, query_embedding: list[float]) -> RecognitionMatch:
     """
-    Compare a query embedding against every stored Face sample.
+    Compare a query embedding against stored Face samples belonging ONLY
+    to people with explicit consent (Person.consented == True).
+
     A person can have multiple Face rows (multiple enrollment samples) -
     we take the BEST (max) similarity across all of a person's samples,
     since any one good sample matching is enough to identify them.
     """
     query_vec = np.array(query_embedding, dtype=float)
+    if query_vec.size == 0 or np.linalg.norm(query_vec) == 0:
+        return RecognitionMatch(person=None, similarity=0.0, is_match=False)
 
-    all_faces = db.query(Face).all()
-    if not all_faces:
+    consented_faces = (
+        db.query(Face)
+        .join(Person, Face.person_id == Person.person_id)
+        .filter(Person.consented.is_(True))
+        .all()
+    )
+    if not consented_faces:
         return RecognitionMatch(person=None, similarity=0.0, is_match=False)
 
     best_similarity = -1.0
     best_person_id = None
 
-    # Group faces by person_id to compute best score per person
+    # Group faces by person_id to compute best score per consented person
     person_best_scores: dict[str, float] = {}
-    for face in all_faces:
+    for face in consented_faces:
         stored_vec = np.array(face.get_embedding(), dtype=float)
+        if stored_vec.shape != query_vec.shape or np.linalg.norm(stored_vec) == 0:
+            continue
         sim = _cosine_similarity(query_vec, stored_vec)
         if face.person_id not in person_best_scores or sim > person_best_scores[face.person_id]:
             person_best_scores[face.person_id] = sim
+
+    if not person_best_scores:
+        return RecognitionMatch(person=None, similarity=0.0, is_match=False)
 
     for pid, max_sim in person_best_scores.items():
         if max_sim > best_similarity:
@@ -81,7 +92,13 @@ def recognize(db: Session, query_embedding: list[float]) -> RecognitionMatch:
 
     person = None
     if is_match and best_person_id:
-        person = db.query(Person).filter_by(person_id=best_person_id).first()
+        person = (
+            db.query(Person)
+            .filter_by(person_id=best_person_id, consented=True)
+            .first()
+        )
+        if person is None:
+            is_match = False
 
     return RecognitionMatch(
         person=person if is_match else None,

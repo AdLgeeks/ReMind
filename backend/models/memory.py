@@ -45,8 +45,8 @@ class Memory(Base):
     __tablename__ = "memories"
 
     memory_id = Column(String, primary_key=True, default=new_id)
-    person_id = Column(String, ForeignKey("people.person_id"), nullable=False)
-    source_conversation_id = Column(String, ForeignKey("conversations.conversation_id"), nullable=True)
+    person_id = Column(String, ForeignKey("people.person_id", ondelete="CASCADE"), nullable=False)
+    source_conversation_id = Column(String, ForeignKey("conversations.conversation_id", ondelete="SET NULL"), nullable=True)
 
     type = Column(SAEnum(MemoryType), nullable=False, default=MemoryType.GENERAL)
     predicate = Column(String, nullable=True)   # e.g. "lives_in", "interested_in"
@@ -62,7 +62,7 @@ class Memory(Base):
 
     valid_from = Column(DateTime, default=datetime.utcnow)
     valid_until = Column(DateTime, nullable=True)  # null = currently valid
-    superseded_by_id = Column(String, ForeignKey("memories.memory_id"), nullable=True)
+    superseded_by_id = Column(String, ForeignKey("memories.memory_id", ondelete="SET NULL"), nullable=True)
 
     source = Column(String, default="conversation")  # conversation | manual | inferred
 

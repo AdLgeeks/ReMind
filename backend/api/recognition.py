@@ -8,6 +8,7 @@ from schemas.person import PersonOut
 from schemas.recognition import RecognitionResult
 from services.face_service import (
     extract_single_face_embedding,
+    FaceModelUnavailableError,
     NoFaceDetectedError,
     MultipleFacesDetectedError,
 )
@@ -36,6 +37,8 @@ async def recognize_face(
 
     try:
         embedding, det_score, bbox = extract_single_face_embedding(image_bytes)
+    except FaceModelUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except NoFaceDetectedError:
         raise HTTPException(status_code=422, detail="No face detected in frame.")
     except MultipleFacesDetectedError as e:

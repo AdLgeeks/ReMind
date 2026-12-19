@@ -22,7 +22,7 @@ class Event(Base):
     __tablename__ = "events"
 
     event_id = Column(String, primary_key=True, default=new_id)
-    person_id = Column(String, ForeignKey("people.person_id"), nullable=False)
+    person_id = Column(String, ForeignKey("people.person_id", ondelete="CASCADE"), nullable=False)
 
     event_type = Column(String, nullable=False)   # e.g. "new_job", "moved", "graduated"
     description = Column(Text, nullable=False)

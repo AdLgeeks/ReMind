@@ -44,6 +44,7 @@ class Person(Base):
     conversations = orm_relationship("Conversation", back_populates="person", cascade="all, delete-orphan")
     memories = orm_relationship("Memory", back_populates="person", cascade="all, delete-orphan")
     events = orm_relationship("Event", back_populates="person", cascade="all, delete-orphan")
+    relationship_milestones = orm_relationship("RelationshipMilestone", back_populates="person", cascade="all, delete-orphan")
     reminders = orm_relationship("Reminder", back_populates="person", cascade="all, delete-orphan")
 
     def __repr__(self):

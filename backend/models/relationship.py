@@ -26,13 +26,13 @@ class RelationshipMilestone(Base):
     __tablename__ = "relationship_milestones"
 
     milestone_id = Column(String, primary_key=True, default=new_id)
-    person_id = Column(String, ForeignKey("people.person_id"), nullable=False)
+    person_id = Column(String, ForeignKey("people.person_id", ondelete="CASCADE"), nullable=False)
 
     label = Column(String, nullable=False)   # e.g. "Friend", "Business Partner", "Reconnected"
     note = Column(Text, nullable=True)
     date = Column(DateTime, default=datetime.utcnow)
 
-    person = orm_relationship("Person")
+    person = orm_relationship("Person", back_populates="relationship_milestones")
 
     def __repr__(self):
         return f"<RelationshipMilestone {self.label} person={self.person_id[:8]}>"

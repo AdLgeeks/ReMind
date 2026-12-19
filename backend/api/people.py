@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models.person import Person
 from schemas.person import PersonCreate, PersonUpdate, PersonOut
+from services.audio_service import delete_person_audio_files
 
 router = APIRouter(prefix="/people", tags=["people"])
 
@@ -67,12 +68,15 @@ def delete_person(person_id: str, db: Session = Depends(get_db)):
     """
     'Forget this person' (Section 18, privacy requirement #7).
     Cascade delete is configured on the Person model relationships
-    (faces, conversations, memories, events, reminders all get removed
-    with it) - so this is a genuine full erase, not just hiding a row.
+    (faces, conversations, memories, events, relationship milestones, and
+    reminders all get removed with it) - so this is a genuine full erase,
+    not just hiding a row.
     """
     person = db.query(Person).filter_by(person_id=person_id).first()
     if not person:
         raise HTTPException(status_code=404, detail="Person not found")
+    # Collect audio filenames before deleting DB rows so raw files on disk are cleaned up too.
+    delete_person_audio_files(db, person_id)
     db.delete(person)
     db.commit()
     return None

@@ -17,6 +17,7 @@ import subprocess
 
 from fastapi.testclient import TestClient
 
+from config import SIMILARITY_THRESHOLD
 from database import reset_db
 from main import app
 
@@ -85,7 +86,7 @@ def main():
     body = resp.json()
     assert body["matched"] is False, f"FALSE POSITIVE: stranger matched with similarity={body['similarity']}"
     print(f"OK: stranger correctly Unknown -> similarity={body['similarity']} "
-          f"(below threshold {0.45})")
+          f"(below threshold {SIMILARITY_THRESHOLD})")
 
     # 6. Register a second person (Sarah) with her own distinct face, confirm no cross-match
     resp = client.post("/people", json={"name": "Sarah", "consented": True})
