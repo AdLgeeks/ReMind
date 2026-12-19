@@ -248,7 +248,7 @@ frontend/
 - [x] **PHASE 4**: Face recognition
 - [x] **PHASE 5**: Mobile camera UI (Web Preview Dashboard)
 - [x] **PHASE 6**: Audio recording (Client & Backend)
-- [ ] **PHASE 7**: Whisper transcription
+- [x] **PHASE 7**: Whisper transcription (faster-whisper)
 - [ ] **PHASE 8**: LLM memory extraction
 - [ ] **PHASE 9**: Persistent memory database
 - [ ] **PHASE 10**: Semantic memory search

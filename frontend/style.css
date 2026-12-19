@@ -524,6 +524,119 @@ body {
   display: none !important;
 }
 
+/* Phase 7: Whisper Transcription UI */
+.stt-options-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 242, 254, 0.05);
+  border: 1px solid rgba(0, 242, 254, 0.2);
+}
+
+.stt-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: var(--text-main);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.stt-checkbox-row input {
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+.transcript-box {
+  background: rgba(9, 13, 22, 0.75);
+  border: 1px solid rgba(0, 242, 254, 0.22);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transcript-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.transcript-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 230, 118, 0.16);
+  color: var(--success);
+  text-transform: uppercase;
+}
+
+.transcript-text {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-main);
+  white-space: pre-wrap;
+}
+
+.transcript-segments summary {
+  font-size: 0.75rem;
+  color: var(--primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.segment-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.segment-row {
+  display: flex;
+  gap: 8px;
+}
+
+.segment-time {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.transcript-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transcript-textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.btn-transcribe {
+  background: rgba(0, 242, 254, 0.14);
+  color: var(--primary);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+}
+
+.btn-transcribe:hover {
+  background: rgba(0, 242, 254, 0.24);
+}
+
 .person-card:hover {
   border-color: var(--border-glow);
   transform: translateY(-2px);

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=6.1">
+  <link rel="stylesheet" href="style.css?v=7.0">
 </head>
 <body>
 
@@ -24,7 +24,7 @@
       </div>
       <div class="brand-title">ReMind AR</div>
     </div>
-    <span class="mode-badge">Phase 6 MVP</span>
+    <span class="mode-badge">Phase 7 MVP</span>
   </header>
 
   <!-- Toast Notification Container -->
@@ -186,7 +186,7 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">Conversations</h2>
-          <p class="section-subtitle">Recorded audio clips with consent-gated storage and one-click raw audio cleanup.</p>
+          <p class="section-subtitle">Consent-gated audio capture with local Whisper transcription (faster-whisper) and raw audio cleanup.</p>
         </div>
         <div style="display: flex; gap: 8px; flex-shrink: 0;">
           <button id="btnRefreshConversations" class="btn btn-secondary btn-sm" style="flex: none;">Refresh</button>
@@ -348,6 +348,29 @@
         </select>
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="inputWhisperLanguage">Transcription Language</label>
+        <select id="inputWhisperLanguage" class="form-input">
+          <option value="">Auto-detect</option>
+          <option value="en">English (en)</option>
+          <option value="hi">Hindi (hi)</option>
+          <option value="ml">Malayalam (ml)</option>
+          <option value="es">Spanish (es)</option>
+          <option value="fr">French (fr)</option>
+        </select>
+      </div>
+
+      <div class="stt-options-box">
+        <label class="stt-checkbox-row">
+          <input type="checkbox" id="chkAutoTranscribe">
+          <span><strong>Transcribe with Whisper</strong> right after saving (first run downloads the model)</span>
+        </label>
+        <label class="stt-checkbox-row" id="rowDeleteAudioAfter" style="opacity: 0.55;">
+          <input type="checkbox" id="chkDeleteAudioAfter" disabled>
+          <span>Delete raw audio after transcription (keep transcript only)</span>
+        </label>
+      </div>
+
       <div id="audioPreviewBox" class="audio-preview-box hidden">
         <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px;">Preview before saving:</div>
         <audio id="audioPreviewPlayer" controls style="width: 100%;"></audio>
@@ -389,6 +412,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=6.1"></script>
+  <script src="app.js?v=7.0"></script>
 </body>
 </html>

@@ -44,6 +44,11 @@ def migrate_conversations_table(target_engine=None):
         ("audio_content_type", "TEXT"),
         ("audio_size_bytes", "INTEGER"),
         ("audio_duration_seconds", "REAL"),
+        ("transcript_language", "TEXT"),
+        ("transcript_language_prob", "REAL"),
+        ("transcript_model", "TEXT"),
+        ("transcript_segments_json", "TEXT"),
+        ("transcribed_at", "DATETIME"),
     ]
     with eng.begin() as conn:
         rows = conn.execute(text("PRAGMA table_info(conversations)")).fetchall()

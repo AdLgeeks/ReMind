@@ -47,7 +47,8 @@ ReMind/
 │   ├── services/              # Business logic layers
 │   │   ├── face_service.py    # InsightFace embedding extractor
 │   │   ├── recognition_service.py # Cosine similarity matcher (Threshold: 0.50 via config.py)
-│   │   └── audio_service.py   # Validated audio storage & cleanup lifecycle (Phase 6)
+│   │   ├── audio_service.py   # Validated audio storage & cleanup lifecycle (Phase 6)
+│   │   └── speech_service.py  # Local faster-whisper STT transcription (Phase 7)
 │   ├── api/                   # REST API Routers
 │   │   ├── people.py          # Profiles CRUD endpoints
 │   │   ├── faces.py           # Face enrollment endpoints
@@ -122,9 +123,9 @@ The codebase includes separate test suites matching the milestones on the develo
 # Test Phase 4: Verify end-to-end face recognition flow
 .venv\Scripts\python backend/test_phase4.py
 
-# Test Phase 6 & Security: Verify audio recording, consent gate, CORS, cascade delete (isolated DB)
+# Test Phases 6-7 & Security: Audio recording, Whisper STT, consent gate, CORS, cascade delete (isolated DB)
 cd backend
-..\.venv\Scripts\python -m unittest test_phase6_audio.py test_security_and_core.py -v
+..\.venv\Scripts\python -m unittest test_phase7_whisper.py test_phase6_audio.py test_security_and_core.py -v
 ```
 
 ---
@@ -145,7 +146,7 @@ cd backend
 *   [x] **PHASE 4**: Face recognition
 *   [x] **PHASE 5**: Mobile camera UI (Web Preview Dashboard)
 *   [x] **PHASE 6**: Audio recording (Client & Backend)
-*   [ ] **PHASE 7**: Whisper transcription (Speech-to-Text)
+*   [x] **PHASE 7**: Whisper transcription (Speech-to-Text)
 *   [ ] **PHASE 8**: LLM memory extraction (Structured facts parsing)
 *   [ ] **PHASE 9**: Persistent memory database (Consolidation engine)
 *   [ ] **PHASE 10**: Semantic memory search

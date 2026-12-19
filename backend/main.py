@@ -3,14 +3,14 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from config import CORS_ALLOW_ORIGINS
+from config import CORS_ALLOW_ORIGINS, WHISPER_MODEL_SIZE
 from database import init_db
 from api.people import router as people_router
 from api.faces import router as faces_router
 from api.recognition import router as recognition_router
 from api.conversations import router as conversations_router
 
-app = FastAPI(title="Personal Memory OS - Phase 6 (Audio Recording)")
+app = FastAPI(title="Personal Memory OS - Phase 7 (Whisper Transcription)")
 
 # Restrict CORS to explicitly configured origins (avoid wildcard with credentials).
 allow_credentials = "*" not in CORS_ALLOW_ORIGINS
@@ -39,7 +39,12 @@ def on_startup():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phase": 6}
+    return {
+        "status": "ok",
+        "phase": 7,
+        "stt_backend": "faster-whisper",
+        "stt_model": WHISPER_MODEL_SIZE,
+    }
 
 
 @app.get("/favicon.ico", include_in_schema=False)

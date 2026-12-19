@@ -40,6 +40,11 @@ class Conversation(Base):
     audio_duration_seconds = Column(Float, nullable=True)
 
     transcript = Column(Text, nullable=True)  # raw speech-to-text output
+    transcript_language = Column(String, nullable=True)       # e.g. "en"
+    transcript_language_prob = Column(Float, nullable=True)   # 0-1 language confidence
+    transcript_model = Column(String, nullable=True)          # e.g. "faster-whisper:base"
+    transcript_segments_json = Column(Text, nullable=True)    # JSON [{start, end, text}]
+    transcribed_at = Column(DateTime, nullable=True)
     summary = Column(Text, nullable=True)     # LLM-generated summary
 
     person = orm_relationship("Person", back_populates="conversations")

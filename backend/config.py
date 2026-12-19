@@ -35,6 +35,16 @@ ALLOWED_AUDIO_CONTENT_TYPES = {
     "audio/x-flac",
 }
 
+# Whisper Speech-to-Text configuration (Phase 7)
+WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
+WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
+WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
+WHISPER_AUTO_DELETE_AUDIO = os.getenv("WHISPER_AUTO_DELETE_AUDIO", "false").lower() in (
+    "1",
+    "true",
+    "yes",
+)
+
 # Single source of truth for cosine similarity threshold (InsightFace buffalo_sc, 512-dim ArcFace embeddings).
 # Override via environment variable SIMILARITY_THRESHOLD if calibrating on a custom dataset.
 SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.50"))

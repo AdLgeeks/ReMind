@@ -94,6 +94,10 @@ const recordingStateText = document.getElementById('recordingStateText');
 const recordingTimer = document.getElementById('recordingTimer');
 const inputConvoLocation = document.getElementById('inputConvoLocation');
 const inputRetentionPolicy = document.getElementById('inputRetentionPolicy');
+const inputWhisperLanguage = document.getElementById('inputWhisperLanguage');
+const chkAutoTranscribe = document.getElementById('chkAutoTranscribe');
+const chkDeleteAudioAfter = document.getElementById('chkDeleteAudioAfter');
+const rowDeleteAudioAfter = document.getElementById('rowDeleteAudioAfter');
 const audioPreviewBox = document.getElementById('audioPreviewBox');
 const audioPreviewPlayer = document.getElementById('audioPreviewPlayer');
 const audioDiagMessage = document.getElementById('audioDiagMessage');
@@ -889,6 +893,12 @@ async function openRecordModal(personId = null, personName = null) {
   audioDiagMessage.style.display = 'none';
   inputConvoLocation.value = '';
   inputRetentionPolicy.value = 'casual';
+  inputWhisperLanguage.value = '';
+  chkAutoTranscribe.checked = false;
+  chkDeleteAudioAfter.checked = false;
+  chkDeleteAudioAfter.disabled = true;
+  rowDeleteAudioAfter.style.opacity = '0.55';
+  btnSaveAudio.textContent = 'Save Recording';
   recordingStateText.textContent = 'Ready to record';
   btnStartRecording.disabled = false;
   btnStopRecording.disabled = true;
@@ -1039,30 +1049,53 @@ btnDiscardAudio.addEventListener('click', () => {
   showToast('Recording discarded', 'info');
 });
 
+chkAutoTranscribe.addEventListener('change', () => {
+  const on = chkAutoTranscribe.checked;
+  chkDeleteAudioAfter.disabled = !on;
+  if (!on) chkDeleteAudioAfter.checked = false;
+  rowDeleteAudioAfter.style.opacity = on ? '1' : '0.55';
+  btnSaveAudio.textContent = on ? 'Save & Transcribe' : 'Save Recording';
+});
+
 btnSaveAudio.addEventListener('click', async () => {
   if (!currentRecordPersonId || !pendingAudioBlob) return;
+  const autoTranscribe = chkAutoTranscribe.checked;
   btnSaveAudio.disabled = true;
-  btnSaveAudio.textContent = 'Saving...';
+  btnSaveAudio.textContent = autoTranscribe ? 'Transcribing...' : 'Saving...';
 
   const formData = new FormData();
   formData.append('file', pendingAudioBlob, pendingAudioFilename);
   const loc = inputConvoLocation.value.trim();
   if (loc) formData.append('location', loc);
   formData.append('retention_policy', inputRetentionPolicy.value || 'casual');
-  const durationToSend = pendingAudioDuration != null
-    ? pendingAudioDuration
-    : (Number.isFinite(audioPreviewPlayer.duration) ? audioPreviewPlayer.duration : null);
-  if (durationToSend != null) {
-    formData.append('duration_seconds', durationToSend.toFixed(2));
+
+  let endpoint = `${API_BASE}/people/${encodeURIComponent(currentRecordPersonId)}/conversations/audio`;
+  if (autoTranscribe) {
+    endpoint = `${API_BASE}/people/${encodeURIComponent(currentRecordPersonId)}/conversations/transcribe-audio`;
+    const lang = inputWhisperLanguage.value.trim();
+    if (lang) formData.append('language', lang);
+    formData.append('delete_audio_after', chkDeleteAudioAfter.checked ? 'true' : 'false');
+  } else {
+    const durationToSend = pendingAudioDuration != null
+      ? pendingAudioDuration
+      : (Number.isFinite(audioPreviewPlayer.duration) ? audioPreviewPlayer.duration : null);
+    if (durationToSend != null) {
+      formData.append('duration_seconds', durationToSend.toFixed(2));
+    }
   }
 
   try {
-    const res = await fetch(`${API_BASE}/people/${encodeURIComponent(currentRecordPersonId)}/conversations/audio`, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       body: formData,
     });
     if (res.status === 201) {
-      showToast(`Saved conversation audio for ${currentRecordPersonName}`, 'success');
+      showToast(
+        autoTranscribe
+          ? `Transcribed & saved conversation for ${currentRecordPersonName}`
+          : `Saved conversation audio for ${currentRecordPersonName}`,
+        'success'
+      );
       const pid = currentRecordPersonId;
       const pname = currentRecordPersonName;
       closeRecordModal();
@@ -1083,7 +1116,7 @@ btnSaveAudio.addEventListener('click', async () => {
     showToast('Network error saving audio recording', 'error');
     btnSaveAudio.disabled = false;
   } finally {
-    btnSaveAudio.textContent = 'Save Recording';
+    btnSaveAudio.textContent = autoTranscribe ? 'Save & Transcribe' : 'Save Recording';
   }
 });
 
@@ -1098,14 +1131,35 @@ function renderConversationCard(c, { showPersonName = false } = {}) {
   const personHeader = showPersonName && c.person_name
     ? `<strong style="color: #fff; font-size: 0.92rem;">${escapeHtml(c.person_name)}</strong>`
     : '';
+  const hasTranscriptField = c.transcript !== null && c.transcript !== undefined;
+  const langLabel = c.transcript_language
+    ? `${escapeHtml(c.transcript_language.toUpperCase())}${c.transcript_language_prob != null ? ` &bull; ${Math.round(c.transcript_language_prob * 100)}%` : ''}`
+    : '';
+  const modelLabel = c.transcript_model ? escapeHtml(c.transcript_model) : '';
+  const segments = Array.isArray(c.segments) ? c.segments : [];
+  const segmentsHtml = segments.length > 0 ? `
+    <details class="transcript-segments">
+      <summary>Timestamps (${segments.length})</summary>
+      <div class="segment-list">
+        ${segments.map(s => `
+          <div class="segment-row">
+            <span class="segment-time">[${formatDuration(s.start)} – ${formatDuration(s.end)}]</span>
+            <span>${escapeHtml(s.text)}</span>
+          </div>`).join('')}
+      </div>
+    </details>` : '';
+
   return `
-    <div class="conversation-card">
+    <div class="conversation-card" data-card-convo-id="${safeId}">
       <div class="conversation-meta">
         <div style="display: flex; flex-direction: column; gap: 2px;">
           ${personHeader}
           <span>${when}${loc}</span>
         </div>
-        <span class="policy-badge ${policyClass}">${policyLabel}</span>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          ${hasTranscriptField ? '<span class="transcript-badge">Transcribed</span>' : ''}
+          <span class="policy-badge ${policyClass}">${policyLabel}</span>
+        </div>
       </div>
       ${c.has_audio ? `
         <div style="font-size: 0.76rem; color: var(--text-dim);">
@@ -1114,11 +1168,35 @@ function renderConversationCard(c, { showPersonName = false } = {}) {
         <audio controls preload="none" src="${API_BASE}/conversations/${encodeURIComponent(c.conversation_id)}/audio" style="width: 100%;"></audio>
       ` : `
         <div style="font-size: 0.78rem; color: var(--text-dim); font-style: italic;">
-          Raw audio deleted (metadata retained).
+          Raw audio deleted (${hasTranscriptField ? 'transcript preserved' : 'metadata retained'}).
         </div>
       `}
+      ${hasTranscriptField ? `
+        <div class="transcript-box">
+          <div class="transcript-header">
+            <strong style="color: var(--text-main);">Transcript</strong>
+            ${langLabel ? `<span class="meta-chip">${langLabel}</span>` : ''}
+            ${modelLabel ? `<span class="meta-chip">${modelLabel}</span>` : ''}
+            <button type="button" data-convo-action="edit-transcript" data-convo-id="${safeId}" class="btn btn-secondary btn-sm" style="flex: none; margin-left: auto; padding: 3px 8px; font-size: 0.72rem;">
+              Edit
+            </button>
+          </div>
+          <div class="transcript-text" data-transcript-view="${safeId}">${c.transcript ? escapeHtml(c.transcript) : '<em>No speech detected.</em>'}</div>
+          <div class="transcript-editor hidden" data-transcript-editor="${safeId}">
+            <textarea class="form-input transcript-textarea" data-transcript-input="${safeId}">${escapeHtml(c.transcript || '')}</textarea>
+            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+              <button type="button" data-convo-action="cancel-transcript" data-convo-id="${safeId}" class="btn btn-secondary btn-sm" style="flex: none;">Cancel</button>
+              <button type="button" data-convo-action="save-transcript" data-convo-id="${safeId}" class="btn btn-primary btn-sm" style="flex: none;">Save</button>
+            </div>
+          </div>
+          ${segmentsHtml}
+        </div>
+      ` : ''}
       <div class="conversation-actions">
         ${c.has_audio ? `
+          <button type="button" data-convo-action="transcribe" data-convo-id="${safeId}" class="btn btn-transcribe btn-sm" style="flex: none;">
+            ${hasTranscriptField ? 'Re-transcribe' : 'Transcribe'}
+          </button>
           <button type="button" data-convo-action="delete-audio" data-convo-id="${safeId}" class="btn btn-secondary btn-sm" style="flex: none;">
             Delete Audio
           </button>` : ''}
@@ -1134,9 +1212,62 @@ async function handleConversationActionClick(e, onDone) {
   if (!btn) return;
   const action = btn.dataset.convoAction;
   const convoId = btn.dataset.convoId;
+  const card = btn.closest('.conversation-card');
 
-  if (action === 'delete-audio') {
-    if (!confirm('Delete the raw audio file? Conversation metadata will be kept.')) return;
+  if (action === 'transcribe') {
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Transcribing...';
+    showToast('Running Whisper transcription...', 'info');
+    try {
+      const res = await fetch(`${API_BASE}/conversations/${encodeURIComponent(convoId)}/transcribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        showToast(
+          updated.transcript ? 'Transcription complete!' : 'Finished — no speech detected',
+          'success'
+        );
+        await onDone();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.detail || 'Transcription failed', 'error');
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    } catch (err) {
+      showToast('Network error during transcription', 'error');
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  } else if (action === 'edit-transcript' && card) {
+    card.querySelector('[data-transcript-view]').classList.add('hidden');
+    card.querySelector('[data-transcript-editor]').classList.remove('hidden');
+  } else if (action === 'cancel-transcript' && card) {
+    card.querySelector('[data-transcript-editor]').classList.add('hidden');
+    card.querySelector('[data-transcript-view]').classList.remove('hidden');
+  } else if (action === 'save-transcript' && card) {
+    const textarea = card.querySelector('[data-transcript-input]');
+    const newText = textarea ? textarea.value : '';
+    btn.disabled = true;
+    const res = await fetch(`${API_BASE}/conversations/${encodeURIComponent(convoId)}/transcript`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: newText }),
+    });
+    if (res.ok) {
+      showToast('Transcript updated', 'success');
+      await onDone();
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      showToast(errData.detail || 'Failed to update transcript', 'error');
+      btn.disabled = false;
+    }
+  } else if (action === 'delete-audio') {
+    if (!confirm('Delete the raw audio file? Conversation metadata/transcript will be kept.')) return;
     const res = await fetch(`${API_BASE}/conversations/${encodeURIComponent(convoId)}/audio`, { method: 'DELETE' });
     if (res.status === 204) {
       showToast('Raw audio deleted', 'success');

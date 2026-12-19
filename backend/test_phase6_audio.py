@@ -339,7 +339,7 @@ class Phase6AudioTests(unittest.TestCase):
     def test_health_reports_phase_6(self):
         resp = self.client.get("/health")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["phase"], 6)
+        self.assertGreaterEqual(resp.json()["phase"], 6)
 
 
 if __name__ == "__main__":
